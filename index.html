@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2018年6月 · 时间胶囊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Noto Sans SC', sans-serif; }
+        body { background: #f5f5f5; -webkit-tap-highlight-color: transparent; }
+        .capsule-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .tab-active { color: #ff8200 !important; border-bottom: 2px solid #ff8200; }
+        .weibo-rank-1 { background: #ff9406; color: white; }
+        .weibo-rank-2 { background: #ff5a05; color: white; }
+        .weibo-rank-3 { background: #ff0606; color: white; }
+        .weibo-rank { background: #f7f7f7; color: #999; }
+        .crt-overlay {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.02) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+        .hidden-page { display: none; }
+        .visible-page { display: block; animation: fadeIn 0.35s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .wave-bar { animation: wave 1s ease-in-out infinite; }
+        @keyframes wave {
+            0%, 100% { height: 4px; }
+            50% { height: 14px; }
+        }
+        .date-pill {
+            transition: all 0.2s ease;
+            scroll-snap-align: start;
+        }
+        .date-pill.active {
+            background: #ff8200;
+            color: white;
+            border-color: #ff8200;
+            transform: scale(1.05);
+        }
+        .event-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .event-card:active {
+            transform: scale(0.98);
+        }
+        .play-btn {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.95);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-overlay {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+        }
+        .story-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+        }
+        .story-dot.active { background: white; width: 16px; border-radius: 3px; }
+        .shuffle-btn {
+            background: linear-gradient(135deg, #ff8200 0%, #ff5a05 100%);
+            box-shadow: 0 4px 14px rgba(255, 130, 0, 0.35);
+        }
+        .shuffle-btn:active { transform: scale(0.96); }
+        .timeline-line {
+            position: absolute; left: 15px; top: 0; bottom: 0;
+            width: 2px; background: linear-gradient(to bottom, #ff8200, #764ba2);
+        }
+        .play-pulse {
+            animation: playPulse 2s infinite;
+        }
+        @keyframes playPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 130, 0, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(255, 130, 0, 0); }
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 登录层 -->
+    <div id="login-overlay" class="fixed inset-0 z-[200] bg-gradient-to-br from-indigo-600 to-purple-700 flex flex-col items-center justify-center text-white">
+        <div class="text-5xl mb-4">⏳</div>
+        <div class="text-2xl font-bold mb-1">2018时间胶囊</div>
+        <div class="text-sm opacity-80 mb-8">请输入登录信息进入记忆空间</div>
+        <div class="w-72 space-y-4">
+            <div>
+                <input type="text" id="login-user" placeholder="登录名" class="w-full px-4 py-3 rounded-xl text-gray-800 outline-none focus:ring-2 focus:ring-white/50" value="">
+            </div>
+            <div>
+                <input type="password" id="login-pass" placeholder="密码" class="w-full px-4 py-3 rounded-xl text-gray-800 outline-none focus:ring-2 focus:ring-white/50" value="">
+            </div>
+            <button onclick="doLogin()" class="w-full py-3 bg-white text-indigo-700 font-bold rounded-xl shadow-lg active:scale-95 transition-transform">登 录</button>
+        </div>
+        <div id="login-error" class="mt-4 text-sm text-red-200 hidden">登录名或密码错误</div>
+    </div>
+
+    <!-- 主内容区（默认隐藏） -->
+    <div id="main-content" class="hidden">
+    <!-- 顶部冻结栏 -->
+    <div class="capsule-header text-white px-4 pt-3 pb-3 sticky top-0 z-40 shadow-lg">
+        <div class="flex justify-between items-center">
+            <div>
+                <div class="text-xs opacity-90 flex items-center gap-1">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    信息茧房运行中
+                </div>
+                <div class="text-xl font-bold tracking-wide" id="frozenTime">2018年6月14日 周四</div>
+                <div class="text-xs opacity-90 mt-0.5">📍 西安 · 西安石油大学</div>
+            </div>
+            <div class="text-right">
+                <div class="text-2xl font-light" id="frozenClock">09:42</div>
+                <div class="text-[10px] opacity-80 mt-0.5 bg-white/20 px-2 py-0.5 rounded-full inline-block">
+                    认知冻结中
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日期选择器 -->
+    <div class="bg-white border-b border-gray-200 sticky top-[88px] z-30 shadow-sm">
+        <div class="px-3 py-2">
+            <div class="text-xs text-gray-500 mb-2 flex justify-between items-center">
+                <span>📅 点击日期，穿越回那一天</span>
+                <span class="text-[10px] text-gray-400">2018年6月</span>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" id="date-selector" style="scroll-behavior: smooth; scroll-snap-type: x mandatory;">
+                <!-- JS生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面内容 -->
+    <div id="pages">
+        <!-- 1. 热搜+时间线 -->
+        <div id="page-hot" class="visible-page">
+            <!-- 今日焦点卡片（可滑动） -->
+            <div class="bg-gradient-to-br from-orange-500 to-pink-600 mx-3 mt-3 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full -ml-10 -mb-10"></div>
+                <div class="relative z-10">
+                    <div class="text-xs opacity-90 flex items-center gap-1 mb-1">
+                        <span class="px-1.5 py-0.5 bg-white/20 rounded text-[10px]">今日焦点</span>
+                        <span id="focus-date">6月14日</span>
+                    </div>
+                    <div class="text-lg font-bold leading-tight" id="focus-title">2018俄罗斯世界杯开幕</div>
+                    <div class="text-sm opacity-90 mt-1 line-clamp-2" id="focus-desc">普京宣布世界杯正式开幕，揭幕战俄罗斯5-0大胜沙特阿拉伯。这是世界杯首次在东欧国家举行。</div>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="prevFocus()" class="px-3 py-1.5 bg-white/20 rounded-full text-xs backdrop-blur-sm active:bg-white/30">← 上一个</button>
+                        <button onclick="nextFocus()" class="px-3 py-1.5 bg-white/20 rounded-full text-xs backdrop-blur-sm active:bg-white/30">下一个 →</button>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-1.5 mt-3 relative z-10" id="focus-dots">
+                    <!-- JS生成 -->
+                </div>
+            </div>
+
+            <!-- 6月大事时间线 -->
+            <div class="bg-white mt-3 mx-3 rounded-xl shadow-sm p-4">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="font-bold text-gray-800 flex items-center gap-2">
+                        <span class="text-red-500">📜</span> 6月完整时间线
+                    </div>
+                    <button onclick="shuffleTimeline()" class="shuffle-btn text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        换一批
+                    </button>
+                </div>
+                <div class="relative" id="timeline-container">
+                    <div class="timeline-line"></div>
+                    <div id="timeline-list" class="space-y-4 pl-8">
+                        <!-- JS生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 微博热搜榜 -->
+            <div class="bg-white mt-3 mx-3 rounded-xl shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center text-white font-bold text-sm">微</div>
+                        <span class="font-bold text-gray-800">微博热搜榜</span>
+                    </div>
+                    <button onclick="shuffleWeibo()" class="text-xs text-orange-500 flex items-center gap-1 px-2 py-1 bg-orange-50 rounded-full active:bg-orange-100">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        刷新榜单
+                    </button>
+                </div>
+                <div id="weibo-list" class="divide-y divide-gray-50"></div>
+            </div>
+
+            <!-- 抖音正在流行 -->
+            <div class="bg-white mt-3 mx-3 rounded-xl shadow-sm p-4">
+                <div class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-black">🎵</span> 抖音正在流行
+                    <button onclick="shuffleDouyin()" class="ml-auto text-xs text-gray-400 flex items-center gap-1">换一拨 →</button>
+                </div>
+                <div class="flex flex-wrap gap-2" id="douyin-tags"></div>
+            </div>
+        </div>
+
+        <!-- 2. 音乐 -->
+        <div id="page-music" class="hidden-page">
+            <div class="bg-gradient-to-b from-gray-900 to-gray-800 min-h-screen p-4 pb-24">
+                <!-- 播放器 -->
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 mb-4 border border-white/10">
+                    <div class="flex gap-4">
+                        <div class="w-24 h-24 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-4xl shadow-lg play-pulse" id="playingCover">💿</div>
+                        <div class="flex-1 flex flex-col justify-center">
+                            <div class="text-white font-bold text-lg" id="playingTitle">纸短情长</div>
+                            <div class="text-white/60 text-sm" id="playingArtist">烟把儿乐队</div>
+                            <div class="flex items-center gap-1 mt-3">
+                                <div class="flex gap-0.5 items-end h-4">
+                                    <div class="w-1 bg-pink-400 rounded-full wave-bar" style="animation-delay:0s"></div>
+                                    <div class="w-1 bg-pink-400 rounded-full wave-bar" style="animation-delay:0.1s"></div>
+                                    <div class="w-1 bg-pink-400 rounded-full wave-bar" style="animation-delay:0.2s"></div>
+                                    <div class="w-1 bg-pink-400 rounded-full wave-bar" style="animation-delay:0.3s"></div>
+                                </div>
+                                <span class="text-xs text-pink-300 ml-2">正在播放</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-between items-center">
+                        <span class="text-xs text-white/40 w-10" id="current-time">00:00</span>
+                        <div class="flex-1 mx-3 h-1 bg-white/20 rounded-full overflow-hidden cursor-pointer" id="progress-track" onclick="seekProgress(event)">
+                            <div class="w-0 h-full bg-pink-400 rounded-full transition-all duration-200" id="progress-bar"></div>
+                        </div>
+                        <span class="text-xs text-white/40 w-10 text-right" id="duration">00:00</span>
+                    </div>
+                    <div class="mt-3 flex justify-center gap-6">
+                        <button onclick="musicPrev()" class="text-white/70 hover:text-white text-xl">⏮</button>
+                        <button onclick="musicToggle()" class="text-white text-2xl" id="play-pause-btn">⏸</button>
+                        <button onclick="musicNext()" class="text-white/70 hover:text-white text-xl">⏭</button>
+                    </div>
+                </div>
+
+                <!-- 榜单 -->
+                <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                    <div class="text-white font-bold mb-3 flex items-center gap-2">
+                        <span>🏆</span> QQ音乐巅峰榜 · 2018年6月
+                        <button onclick="shuffleMusic()" class="ml-auto text-xs text-white/50 flex items-center gap-1 hover:text-white">换一拨 →</button>
+                    </div>
+                    <div class="relative mb-3">
+                        <input type="text" id="musicSearch" placeholder="搜索歌名或歌手..." 
+                            class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/10 text-white text-sm outline-none placeholder-white/40 focus:border-pink-400/60 focus:bg-white/15 transition-colors"
+                            oninput="renderMusic()">
+                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 text-sm">🔍</span>
+                    </div>
+                    <div id="music-list" class="space-y-2"></div>
+                </div>
+
+                <!-- 毕业季KTV -->
+                <div class="bg-white/5 rounded-2xl p-4 border border-white/10 mt-4">
+                    <div class="text-white font-bold mb-3 flex items-center gap-2">
+                        <span>🎓</span> 毕业KTV必点
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-white/10 rounded-lg p-3 text-center">
+                            <div class="text-xl">🍻</div>
+                            <div class="text-white text-sm mt-1">不说再见</div>
+                            <div class="text-white/50 text-xs">好妹妹乐队</div>
+                        </div>
+                        <div class="bg-white/10 rounded-lg p-3 text-center">
+                            <div class="text-xl">🚶</div>
+                            <div class="text-white text-sm mt-1">再见</div>
+                            <div class="text-white/50 text-xs">张震岳</div>
+                        </div>
+                        <div class="bg-white/10 rounded-lg p-3 text-center">
+                            <div class="text-xl">🌅</div>
+                            <div class="text-white text-sm mt-1">同桌的你</div>
+                            <div class="text-white/50 text-xs">老狼</div>
+                        </div>
+                        <div class="bg-white/10 rounded-lg p-3 text-center">
+                            <div class="text-xl">✨</div>
+                            <div class="text-white text-sm mt-1">光阴的故事</div>
+                            <div class="text-white/50 text-xs">罗大佑</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. 影视 -->
+        <div id="page-movie" class="hidden-page">
+            <div class="p-2 space-y-3 pb-24">
+                <!-- 影院热映轮播 -->
+                <div class="bg-white rounded-xl shadow-sm p-4">
+                    <div class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <span class="text-red-500">🎬</span> 影院热映
+                        <button onclick="shuffleMovies()" class="ml-auto text-xs text-gray-400">换一拨 →</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3" id="movie-grid"></div>
+                </div>
+
+                <!-- 热播剧集 -->
+                <div class="bg-white rounded-xl shadow-sm p-4">
+                    <div class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <span class="text-purple-500">📺</span> 热播剧集
+                    </div>
+                    <div class="space-y-3" id="tv-list"></div>
+                </div>
+
+                <!-- 热门综艺 -->
+                <div class="bg-white rounded-xl shadow-sm p-4">
+                    <div class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <span class="text-green-500">🎪</span> 热门综艺
+                    </div>
+                    <div class="space-y-2" id="variety-list"></div>
+                </div>
+
+                <!-- 世界杯赛程 -->
+                <div class="bg-gradient-to-br from-green-700 to-green-900 rounded-xl shadow-sm p-4 text-white">
+                    <div class="font-bold mb-3 flex items-center gap-2">
+                        <span>⚽</span> 世界杯今日赛程
+                    </div>
+                    <div class="space-y-3" id="worldcup-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. 西安 -->
+        <div id="page-xian" class="hidden-page">
+            <div class="p-2 space-y-3 pb-24">
+                <!-- 天气 -->
+                <div class="bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl shadow-sm p-4 text-white">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-lg opacity-90">西安市</div>
+                            <div class="text-5xl font-light mt-1">28°</div>
+                            <div class="text-sm mt-1 opacity-90">多云转阴 · 有阵雨</div>
+                        </div>
+                        <div class="text-5xl">⛅</div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-white/20 flex justify-between text-xs opacity-90">
+                        <span>空气质量: 良</span>
+                        <span>湿度: 65%</span>
+                        <span>西南风 3级</span>
+                    </div>
+                </div>
+
+                <!-- 西安石油大学 -->
+                <div class="bg-white rounded-xl shadow-sm p-4">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-700 flex items-center justify-center text-white font-bold text-lg">石</div>
+                        <div>
+                            <div class="font-bold text-gray-800">西安石油大学</div>
+                            <div class="text-xs text-gray-500">陕西省高水平大学建设院校</div>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-3 text-sm text-gray-700 space-y-2">
+                        <p>📍 <b>报到地点：</b>鄠邑校区（西安市鄠邑区沣京大道18号）</p>
+                        <p>📅 <b>新生报到：</b>2018年9月7日</p>
+                        <p>🚂 <b>接站安排：</b>9月7日西安火车站设昼夜接待站</p>
+                        <p>📞 <b>咨询电话：</b>029-88382310</p>
+                    </div>
+                    <div class="mt-3 text-xs text-gray-500">
+                        2018年本科一批理工录取线：481分（陕西）
+                    </div>
+                </div>
+
+                <!-- 毕业季专属 -->
+                <div class="bg-gradient-to-br from-pink-500 to-rose-600 rounded-xl shadow-sm p-4 text-white">
+                    <div class="font-bold mb-3 flex items-center gap-2">
+                        <span>🎓</span> 2018毕业季 · 西安石油大学
+                    </div>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex gap-3 items-start">
+                            <span class="text-xl">📸</span>
+                            <div>
+                                <div class="font-medium">毕业典礼已举行</div>
+                                <div class="opacity-90 text-xs">学位授予仪式在鄠邑校区体育馆举行</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 items-start">
+                            <span class="text-xl">📦</span>
+                            <div>
+                                <div class="font-medium">跳蚤市场火爆</div>
+                                <div class="opacity-90 text-xs">学长学姐在宿舍楼下摆摊卖书卖物</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 items-start">
+                            <span class="text-xl">🍻</span>
+                            <div>
+                                <div class="font-medium">散伙饭季</div>
+                                <div class="opacity-90 text-xs">回民街、小寨、长安区各大餐馆都是毕业生</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 items-start">
+                            <span class="text-xl">🚄</span>
+                            <div>
+                                <div class="font-medium">离校手续办理中</div>
+                                <div class="opacity-90 text-xs">退宿、转党组织关系、档案邮寄</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 西安本地热搜 -->
+                <div class="bg-white rounded-xl shadow-sm p-4">
+                    <div class="font-bold text-gray-800 mb-3">📰 西安身边事</div>
+                    <div class="space-y-3 text-sm" id="xian-news"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. 朋友圈 -->
+        <div id="page-moments" class="hidden-page">
+            <div class="bg-gray-100 min-h-screen pb-24">
+                <div class="relative h-44 bg-gradient-to-b from-indigo-500 to-purple-600">
+                    <div class="absolute -bottom-8 right-4 flex items-end gap-3">
+                        <div class="text-white font-bold text-shadow mb-12 mr-2 text-right">
+                            <div class="text-lg">我的2018</div>
+                            <div class="text-xs opacity-90">西安石油大学 · 毕业季</div>
+                        </div>
+                        <div class="w-18 h-18 rounded-lg border-2 border-white bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-3xl text-white shadow-md">👤</div>
+                    </div>
+                </div>
+                
+                <!-- 刷新按钮 -->
+                <div class="pt-10 px-4">
+                    <button onclick="shuffleMoments()" class="w-full py-2 bg-white rounded-full shadow-sm text-sm text-gray-600 flex items-center justify-center gap-2 active:bg-gray-50">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        换一批朋友圈
+                    </button>
+                </div>
+
+                <div class="pt-3 px-4 space-y-4" id="moments-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div id="detail-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="modal-overlay absolute inset-0" onclick="closeModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl p-5 max-h-[80vh] overflow-y-auto transform transition-transform duration-300 translate-y-full" id="modal-content">
+            <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
+            <div id="modal-body"></div>
+            <button onclick="closeModal()" class="mt-5 w-full py-3 bg-gray-100 rounded-xl text-sm font-medium text-gray-700 active:bg-gray-200">关闭</button>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around items-center h-14 z-50 pb-safe">
+        <button onclick="switchTab('hot')" class="tab-btn flex flex-col items-center gap-0.5 w-16" data-tab="hot">
+            <span class="text-lg">🔥</span>
+            <span class="text-[10px] tab-text text-gray-500">热搜</span>
+        </button>
+        <button onclick="switchTab('music')" class="tab-btn flex flex-col items-center gap-0.5 w-16" data-tab="music">
+            <span class="text-lg">🎵</span>
+            <span class="text-[10px] tab-text text-gray-500">音乐</span>
+        </button>
+        <button onclick="switchTab('movie')" class="tab-btn flex flex-col items-center gap-0.5 w-16" data-tab="movie">
+            <span class="text-lg">🎬</span>
+            <span class="text-[10px] tab-text text-gray-500">影视</span>
+        </button>
+        <button onclick="switchTab('xian')" class="tab-btn flex flex-col items-center gap-0.5 w-16" data-tab="xian">
+            <span class="text-lg">📍</span>
+            <span class="text-[10px] tab-text text-gray-500">西安</span>
+        </button>
+        <button onclick="switchTab('moments')" class="tab-btn flex flex-col items-center gap-0.5 w-16" data-tab="moments">
+            <span class="text-lg">💬</span>
+            <span class="text-[10px] tab-text text-gray-500">朋友圈</span>
+        </button>
+    </div>
+
+    </div>
+
+    <div class="fixed inset-0 crt-overlay z-[100] pointer-events-none"></div>
+
+    <script>
+
+    // ================= 2018年6月完整事件数据库 =================
+    const timelineData = {
+        "6-1":  [{ title: "电商618预售开启", desc: "天猫、京东开启618大促预售，全年第二大购物节拉开帷幕。", icon: "🛒", tag: "商业" }],
+        "6-2":  [{ title: "抖音《学猫叫》热度攀升", desc: "小潘潘和小峰峰的《学猫叫》在抖音爆火，'一起喵喵喵喵喵'成为全民口头禅。", icon: "🐱", tag: "音乐" }],
+        "6-3":  [{ title: "西安气温突破35℃", desc: "古城迎来今夏首轮高温天气，市民纷纷前往商场、地铁站避暑纳凉。", icon: "☀️", tag: "天气" }],
+        "6-4":  [{ title: "西安发布高温预警", desc: "气象台预报5日最高气温将达36℃，提醒高考考生注意防暑。", icon: "🌡️", tag: "天气" }],
+        "6-5":  [{ title: "台风'艾云尼'登陆广东", desc: "今年第4号台风在广东徐闻登陆，成为1949年以来首个连续3次登陆我国的'初台'。", icon: "🌀", tag: "灾害" }],
+        "6-6":  [{ title: "台风'艾云尼'二次登陆海南", desc: "台风移入琼州海峡后在海口二次登陆，华南多地暴雨持续。", icon: "🌧️", tag: "灾害" }],
+        "6-7":  [{ title: "2018全国高考开考", desc: "975万考生走进考场，'00后'首次大规模参加高考，语文作文题引发热议。", icon: "📝", tag: "教育" }],
+        "6-8":  [{ title: "高考结束", desc: "全国大部分地区高考落幕，考生们开启三个月的超长暑假。", icon: "🎉", tag: "教育" }],
+        "6-9":  [{ title: "上合峰会在青岛开幕", desc: "上海合作组织成员国元首理事会第十八次会议在青岛开幕，多国元首齐聚。", icon: "🏛️", tag: "时政" }],
+        "6-10": [{ title: "上合峰会圆满落幕", desc: "青岛峰会发布《青岛宣言》，上合组织的国际影响力进一步提升。", icon: "🤝", tag: "时政" }, { title: "《镇魂》开播", desc: "朱一龙、白宇主演的网剧《镇魂》在优酷上线，暑期黑马初现端倪。", icon: "⚔️", tag: "剧集" }],
+        "6-11": [{ title: "崔永元持续爆料", desc: "崔永元曝光演艺圈'阴阳合同'，范冰冰等明星被卷入，税务总局介入调查。", icon: "🎬", tag: "娱乐" }],
+        "6-12": [{ title: "'金特会'在新加坡举行", desc: "美国总统特朗普与朝鲜最高领导人金正恩举行历史性会晤。", icon: "🌏", tag: "国际" }],
+        "6-13": [{ title: "崔永元再曝阴阳合同", desc: "事件持续发酵，影视行业税务问题成为全社会关注焦点。", icon: "📰", tag: "娱乐" }],
+        "6-14": [{ title: "俄罗斯世界杯开幕", desc: "普京宣布世界杯正式开幕，揭幕战俄罗斯5-0大胜沙特，吉祥物扎比瓦卡萌翻全场。", icon: "⚽", tag: "体育" }],
+        "6-15": [{ title: "《超人总动员2》上映", desc: "皮克斯时隔14年推出续作，北美首周末狂揽1.8亿美元，创动画电影开画纪录。", icon: "🦸", tag: "电影" }, { title: "中美互征关税", desc: "美国宣布对500亿美元中国商品加征25%关税，中方随即出台同等规模反制措施。", icon: "💼", tag: "时政" }],
+        "6-16": [{ title: "陕西全省阴有小雨", desc: "端午节前夕，陕西迎来降雨，高温天气短暂缓解。", icon: "🌧️", tag: "天气" }],
+        "6-17": [{ title: "端午节假期开始", desc: "2018年端午节放假3天，高速不免费，各地迎来出行小高峰。", icon: "🐲", tag: "节日" }, { title: "南方强降雨", desc: "西南地区至长江中下游暴雨持续，福建莆田局地降雨量达330毫米。", icon: "⛈️", tag: "灾害" }],
+        "6-18": [{ title: "618购物狂欢节", desc: "天猫、京东618战报刷新纪录，'剁手党'们熬夜清空购物车。", icon: "💰", tag: "商业" }],
+        "6-19": [{ title: "《创造101》决赛前夜", desc: "22位选手进入总决赛，孟美岐、吴宣仪、杨超越等谁将C位出道引发全网热议。", icon: "👑", tag: "综艺" }],
+        "6-20": [{ title: "甘肃庆阳女生跳楼事件", desc: "19岁女生李某奕坠楼身亡，生前曾被老师猥亵，围观者起哄引发舆论震怒。", icon: "🕯️", tag: "社会" }],
+        "6-21": [{ title: "夏至", desc: "北半球白昼最长的一天，西安白昼时长超过14小时。", icon: "☀️", tag: "节气" }],
+        "6-22": [{ title: "《侏罗纪世界2》上映", desc: "环球影业大片登陆全球院线，'恐龙军团'汹汹来袭，首周末票房破1.5亿美元。", icon: "🦖", tag: "电影" }],
+        "6-23": [{ title: "第29届金曲奖", desc: "茄子蛋获最佳新人奖和最佳闽南语专辑，《浪子回头》开始在抖音走红。", icon: "🏆", tag: "音乐" }],
+        "6-24": [{ title: "沙特女性首次合法驾车", desc: "沙特阿拉伯正式解除女性开车禁令，历史性时刻引发全球关注。", icon: "🚗", tag: "国际" }],
+        "6-25": [{ title: "《侏罗纪世界2》称霸票房", desc: "该片在内地票房突破10亿，连续两周占据票房冠军宝座。", icon: "🦖", tag: "电影" }],
+        "6-26": [{ title: "创造101总决赛", desc: "火箭少女101正式成团，孟美岐C位出道，杨超越第三，'菊外人'王菊遗憾落选。", icon: "🚀", tag: "综艺" }],
+        "6-27": [{ title: "京津冀极端高温", desc: "河北元氏气温达43℃，突破历史极值，多地发布高温红色预警。", icon: "🔥", tag: "天气" }],
+        "6-28": [{ title: "上海浦北路持刀杀人案", desc: "一男子在上海世界外国语小学附近持刀伤人，2名小学生不幸遇难。", icon: "🕯️", tag: "社会" }],
+        "6-29": [{ title: "北京外埠车新政发布", desc: "北京发布外埠车管理新政，每年最多办理12次进京证，每次有效期7天。", icon: "🚗", tag: "政策" }, { title: "《动物世界》夺冠", desc: "李易峰主演影片首周票房2.5亿，国产片时隔两周重新夺回单日冠军。", icon: "🎲", tag: "电影" }],
+        "6-30": [{ title: "6月落幕", desc: "2018年上半年结束，俄罗斯世界杯小组赛激战正酣，抖音日活突破1.5亿。", icon: "📅", tag: "综合" }]
+    };
+
+    // 焦点事件轮播数据（按日期分组）
+    const focusEvents = [
+        { date: "6月7日", title: "975万考生参加高考", desc: "'00后'首次大规模参加高考，语文作文题'写给2035年的一封信'引发全网讨论。", color: "from-blue-500 to-indigo-600" },
+        { date: "6月9日", title: "上合峰会在青岛举办", desc: "成员国元首齐聚青岛，灯光秀《有朋自远方来》惊艳世界。", color: "from-purple-500 to-indigo-600" },
+        { date: "6月14日", title: "俄罗斯世界杯开幕", desc: "普京宣布开幕，俄罗斯5-0大胜沙特，这是世界杯首次在东欧国家举行。", color: "from-green-500 to-emerald-700" },
+        { date: "6月15日", title: "中美再次互征关税", desc: "美国对华500亿美元商品加征25%关税，中国出台同等规模、同等力度反制措施。", color: "from-red-500 to-orange-600" },
+        { date: "6月18日", title: "618购物狂欢节", desc: "天猫、京东再次刷新交易纪录，'剁手党'们熬夜清空购物车。", color: "from-pink-500 to-rose-600" },
+        { date: "6月20日", title: "甘肃庆阳女生跳楼", desc: "19岁女生坠楼身亡，生前曾遭老师猥亵，围观者起哄引发舆论震怒与反思。", color: "from-gray-600 to-gray-800" },
+        { date: "6月22日", title: "《侏罗纪世界2》上映", desc: "恐龙军团汹汹来袭，全球首周末票房超1.5亿美元，内地票房迅速破10亿。", color: "from-green-700 to-teal-800" },
+        { date: "6月26日", title: "火箭少女101成团", desc: "孟美岐C位出道，杨超越第三，'燃烧我的卡路里'即将成为年度神曲。", color: "from-orange-400 to-pink-500" }
+    ];
+
+    // 微博热搜池
+    const weiboPool = [
+        { title: "2018俄罗斯世界杯开幕", hot: "爆", tag: "体育" },
+        { title: "崔永元曝光阴阳合同", hot: "沸", tag: "娱乐" },
+        { title: "梅西点球被扑出", hot: "热", tag: "体育" },
+        { title: "2018高考分数线", hot: "热", tag: "教育" },
+        { title: "上合峰会青岛灯光秀", hot: "新", tag: "时政" },
+        { title: "广东特大暴雨", hot: "沸", tag: "社会" },
+        { title: "创造101总决赛", hot: "热", tag: "综艺" },
+        { title: "侏罗纪世界2上映", hot: "新", tag: "电影" },
+        { title: "安徽六安教师维权", hot: "热", tag: "社会" },
+        { title: "甘肃庆阳女生跳楼", hot: "沸", tag: "社会" },
+        { title: "中美再次互征关税", hot: "新", tag: "时政" },
+        { title: "北京外埠车管理新政", hot: "热", tag: "政策" },
+        { title: "河南女老师护学生殉职", hot: "热", tag: "社会" },
+        { title: "镇魂朱一龙白宇", hot: "新", tag: "剧集" },
+        { title: "抖音纸短情长", hot: "热", tag: "音乐" },
+        { title: "世界杯德国输给墨西哥", hot: "沸", tag: "体育" },
+        { title: "范冰冰阴阳合同", hot: "热", tag: "娱乐" },
+        { title: "火箭少女101成团", hot: "爆", tag: "综艺" },
+        { title: "C罗帽子戏法", hot: "热", tag: "体育" },
+        { title: "金特会", hot: "新", tag: "国际" },
+        { title: "台风艾云尼", hot: "沸", tag: "灾害" },
+        { title: "618购物节", hot: "热", tag: "商业" },
+        { title: "上海浦北路持刀杀人", hot: "沸", tag: "社会" },
+        { title: "超人总动员2票房", hot: "新", tag: "电影" },
+        { title: "河北43度高温", hot: "热", tag: "天气" },
+        { title: "李易峰动物世界", hot: "新", tag: "电影" },
+        { title: "扶摇杨幂", hot: "热", tag: "剧集" },
+        { title: " running man 停播", hot: "热", tag: "综艺" },
+        { title: "西安地铁4号线年底开通", hot: "新", tag: "本地" },
+        { title: "西安石油大学毕业季", hot: "热", tag: "本地" }
+    ];
+
+    // 音乐池
+    // src: 本地/服务器音频路径（优先级最高），如 "music/xxx.mp3"
+    // neteaseId: 网易云外链ID（备用）
+    const musicPool = [
+        { title: "七里香", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 七里香.mp3", neteaseId: "150428" },
+        { title: "夜的第七章", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 夜的第七章.mp3", neteaseId: "185878" },
+        { title: "三年二班", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 三年二班.mp3", neteaseId: "186131" },
+        { title: "不能說的秘密", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 不能說的秘密.mp3", neteaseId: "185938" },
+        { title: "園遊會", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 園遊會.mp3", neteaseId: "186126" },
+        { title: "安靜", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 安靜.mp3", neteaseId: "186127" },
+        { title: "愛在西元前", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 愛在西元前.mp3", neteaseId: "186114" },
+        { title: "晴天", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 晴天.mp3", neteaseId: "186136" },
+        { title: "說了再見", artist: "周杰伦", tag: "经典流行", src: "music/周杰倫 - 說了再見.mp3", neteaseId: "185915" },
+        { title: "纸短情长", artist: "烟把儿乐队", tag: "抖音神曲", src: "music/纸短情长.mp3", neteaseId: "557581284" },
+        { title: "体面", artist: "于文文", tag: "电影原声", src: "music/体面.mp3", neteaseId: "516076896" },
+        { title: "说散就散", artist: "JC", tag: "前任3", src: "music/说散就散.mp3", neteaseId: "448752009" },
+        { title: "往后余生", artist: "马良", tag: "民谣热歌", src: "music/往后余生.mp3", neteaseId: "557584409" },
+        { title: "学猫叫", artist: "小潘潘 / 小峰峰", tag: "抖音神曲", src: "music/学猫叫.mp3", neteaseId: "862101001" },
+        { title: "离人愁", artist: "李袁杰", tag: "古风爆款", src: "music/离人愁.mp3", neteaseId: "544247900" },
+        { title: "红昭愿", artist: "音阙诗听", tag: "古风热歌", src: "music/红昭愿.mp3", neteaseId: "489126960" },
+        { title: "That Girl", artist: "Olly Murs", tag: "英文热单", src: "music/That Girl.mp3", neteaseId: "466126510" },
+        { title: "海草舞", artist: "萧全", tag: "抖音神曲", src: "music/海草舞.mp3", neteaseId: "553755659" },
+        { title: "讲真的", artist: "曾惜", tag: "抖音热歌", src: "music/讲真的.mp3", neteaseId: "30953009" },
+        { title: "沙漠骆驼", artist: "展展与罗罗", tag: "抖音爆款", src: "music/沙漠骆驼.mp3", neteaseId: "1321390764" },
+        { title: "可不可以", artist: "张紫豪", tag: "情歌热单", src: "music/可不可以.mp3", neteaseId: "574566207" },
+        { title: "卡路里", artist: "火箭少女101", tag: "电影插曲", src: "music/卡路里.mp3", neteaseId: "1299550532" },
+        { title: "浪子回头", artist: "茄子蛋", tag: "闽南语热歌", src: "music/浪子回头.mp3", neteaseId: "516615490" },
+        { title: "最美的期待", artist: "周笔畅", tag: "抖音热歌", src: "music/最美的期待.mp3", neteaseId: "561307165" },
+        { title: "病变", artist: "BINGBIAN", tag: "伤感热歌", src: "music/病变.mp3", neteaseId: "553755659" },
+        { title: "我们不一样", artist: "大壮", tag: "励志热歌", src: "music/我们不一样.mp3", neteaseId: "482172473" },
+        { title: "追光者", artist: "岑宁儿", tag: "电视剧插曲", src: "music/追光者.mp3", neteaseId: "460112213" },
+        { title: "广东爱情故事", artist: "广东雨神", tag: "草根爆款", src: "music/广东爱情故事.mp3", neteaseId: "494045526" },
+        { title: "醉赤壁", artist: "林俊杰", tag: "经典翻红", src: "music/醉赤壁.mp3", neteaseId: "108478" }
+    ];
+
+    // 电影池
+    const moviePool = [
+        { title: "侏罗纪世界2", desc: "票房破15亿", emoji: "🦖", color: "from-green-800 to-green-900" },
+        { title: "超人总动员2", desc: "皮克斯续作", emoji: "🦸", color: "from-red-600 to-orange-600" },
+        { title: "动物世界", desc: "李易峰主演", emoji: "🎲", color: "from-gray-700 to-gray-900" },
+        { title: "瞒天过海：美人计", desc: "女神天团", emoji: "👠", color: "from-purple-700 to-pink-700" },
+        { title: "猛虫过江", desc: "小沈阳导演", emoji: "🐛", color: "from-blue-700 to-indigo-800" },
+        { title: "金蝉脱壳2", desc: "史泰龙回归", emoji: "🏚️", color: "from-amber-700 to-orange-800" },
+        { title: "龙虾刑警", desc: "王千源喜剧", emoji: "🦞", color: "from-red-700 to-rose-800" },
+        { title: "游侠索罗", desc: "星球大战外传", emoji: "🚀", color: "from-slate-700 to-slate-900" }
+    ];
+
+    // 电视剧池
+    const tvPool = [
+        { title: "扶摇", actor: "杨幂 / 阮经天", platform: "腾讯视频独播", badge: "上半年独播剧收视第一", emoji: "🏯", color: "from-amber-600 to-yellow-700" },
+        { title: "镇魂", actor: "朱一龙 / 白宇", platform: "优酷独播", badge: "暑期黑马网剧", emoji: "⚔️", color: "from-indigo-700 to-blue-800" },
+        { title: "归去来", actor: "唐嫣 / 罗晋", platform: "多平台联播", badge: "留学生题材", emoji: "✈️", color: "from-blue-500 to-cyan-600" },
+        { title: "一千零一夜", actor: "迪丽热巴 / 邓伦", platform: "湖南卫视", badge: "甜蜜都市", emoji: "🌙", color: "from-purple-500 to-violet-600" }
+    ];
+
+    // 综艺池
+    const varietyPool = [
+        { rank: 1, title: "奔跑吧 第二季", actor: "邓超 / 鹿晗 / Angelababy" },
+        { rank: 2, title: "创造101", actor: "杨超越 / 孟美岐 / 吴宣仪" },
+        { rank: 3, title: "极限挑战 第四季", actor: "黄渤 / 孙红雷 / 黄磊" },
+        { rank: 4, title: "向往的生活 第二季", actor: "何炅 / 黄磊 / 彭昱畅" },
+        { rank: 5, title: "歌手 2018", actor: "Jessie J / 华晨宇 / 汪峰" },
+        { rank: 6, title: "明日之子 第二季", actor: "杨幂 / 李宇春 / 吴青峰" },
+        { rank: 7, title: "这就是街舞", actor: "易烊千玺 / 罗志祥 / 韩庚" },
+        { rank: 8, title: "偶像练习生", actor: "蔡徐坤 / 陈立农 / 范丞丞" }
+    ];
+
+    // 世界杯赛程
+    const worldcupMatches = [
+        { time: "20:00", team1: "🇷🇺 俄罗斯", team2: "🇸🇦 沙特阿拉伯", score: "5-0", stage: "揭幕战" },
+        { time: "18:00", team1: "🇪🇬 埃及", team2: "🇺🇾 乌拉圭", score: "0-1", stage: "小组赛" },
+        { time: "20:00", team1: "🇲🇦 摩洛哥", team2: "🇮🇷 伊朗", score: "0-1", stage: "小组赛" },
+        { time: "02:00", team1: "🇵🇹 葡萄牙", team2: "🇪🇸 西班牙", score: "3-3", stage: "小组赛" },
+        { time: "20:00", team1: "🇫🇷 法国", team2: "🇦🇺 澳大利亚", score: "2-1", stage: "小组赛" },
+        { time: "23:00", team1: "🇦🇷 阿根廷", team2: "🇮🇸 冰岛", score: "1-1", stage: "小组赛" }
+    ];
+
+    // 西安新闻池
+    const xianNewsPool = [
+        { title: "西安地铁4号线预计年底开通试运营", desc: "南北走向骨干线路，贯穿航天城、曲江、大明宫" },
+        { title: "高考期间西安局地有降雨，气温20-36℃", desc: "气象部门提醒考生注意防暑，备好雨具" },
+        { title: "西安城墙国际马拉松报名启动", desc: "预计10月举行，跑友可在古城墙上奔跑" },
+        { title: "西安入夏以来高温持续，市民避暑纳凉需求增加", desc: "地铁站、商场成为热门纳凉地" },
+        { title: "西安石油大学2018届毕业典礼举行", desc: "数千名毕业生在鄠邑校区领取学位证书" },
+        { title: "西安高新区发布人才引进新政", desc: "高校毕业生落户西安可享受多项补贴" },
+        { title: "回民街暑期游客爆满", desc: "羊肉泡馍、肉夹馍门前排起长队" },
+        { title: "大雁塔音乐喷泉调整演出时间", desc: "夏季每晚增加场次，吸引更多游客" }
+    ];
+
+    // 抖音标签池
+    const douyinTags = [
+        "#纸短情长", "#学猫叫", "#海草舞", "#确认过眼神", "#沙漠骆驼",
+        "#体面", "#说散就散", "#往后余生", "#离人愁", "#红昭愿",
+        "#thatgirl", "#卡路里", "#可不可以", "#病变", "#最美的期待",
+        "#小猪佩奇身上纹", "#皮这一下很开心", "#佛系", "#skr", "#C位出道",
+        "#燃烧我的卡路里", "#我们不一样", "#讲真的", "#浪人琵琶", "#醉赤壁"
+    ];
+
+    // 朋友圈池（大量毕业季内容）
+    const momentsPool = [
+        {
+            avatar: "🎓", name: "石油大学-阿杰", time: "刚刚",
+            content: "四年青春，终于穿上了这身学士服。西安石油大学，再见了！鄠邑校区的日落，食堂二楼的炸酱面，图书馆占座的时光，都会记得。👋",
+            images: ["🎓", "📸"], likes: "班长, 室友A, 学姐, 导员",
+            comments: [{name:"班长",text:"毕业快乐！常回家看看"},{name:"室友A",text:"哭辽，今晚不散伙酒不散场"}]
+        },
+        {
+            avatar: "⚽", name: "世界杯球迷小张", time: "10分钟前",
+            content: "德国队怎么输了？？？我的天，这届世界杯太魔幻了😱 梅西C罗顶住啊！",
+            images: ["⚽"], likes: "老李, 王哥, 球迷协会",
+            comments: [{name:"老李",text:"德国战车翻车了"},{name:"王哥",text:"买彩票输惨了"}]
+        },
+        {
+            avatar: "👩‍🎓", name: "李同学", time: "25分钟前",
+            content: "答辩通过了！！！感谢导师不杀之恩🙏 学位证已到手，今晚KTV《不说再见》唱到凌晨！",
+            images: ["📜"], likes: "导师, 同门, 闺蜜",
+            comments: [{name:"导师",text:"恭喜，前程似锦"},{name:"闺蜜",text:"包厢已订好，等你"}]
+        },
+        {
+            avatar: "🎵", name: "音乐发烧友", time: "1小时前",
+            content: "纸短情长啊，道不尽太多涟漪。这首歌循环一整天了，怎么会爱上了她，并决定跟她回家~",
+            images: ["🎸"], likes: "烟把儿, 小薇, 阿杰",
+            comments: [{name:"小薇",text:"同循环！"}]
+        },
+        {
+            avatar: "🧑‍🎓", name: "石油大学学长", time: "2小时前",
+            content: "确认过眼神，是我要毕业的夏天🎓 学弟学妹们9月鄠邑校区见！",
+            images: [], likes: "阿伟, 小明, 学姐",
+            comments: [{name:"小明",text:"学长毕业快乐！"},{name:"学姐",text:"鄠邑校区环境超棒~"}]
+        },
+        {
+            avatar: "🐷", name: "社会人阿强", time: "3小时前",
+            content: "小猪佩奇身上纹，掌声送给社会人。今天也是佛系的一天，皮这一下很开心😎",
+            images: ["🐷", "👏"], likes: "老板, 同事A, 表弟",
+            comments: [{name:"老板",text:"明天来我办公室"},{name:"表弟",text:"稳中带皮"}]
+        },
+        {
+            avatar: "👨‍🎓", name: "王胖子", time: "4小时前",
+            content: "跳蚤市场摆摊第二天，专业课教材五块钱一本，吉他三百出，有需要的学弟学妹速来5号楼楼下。毕业了，带不走的都是青春。",
+            images: ["📚", "🎸"], likes: "学弟, 学妹, 宿管阿姨",
+            comments: [{name:"学弟",text:"吉他还在吗？"},{name:"宿管阿姨",text:"常回来看看"}]
+        },
+        {
+            avatar: "🎬", name: "追剧达人", time: "5小时前",
+            content: "镇魂女孩上线！！朱一龙和白宇太好磕了，这个夏天靠这部剧续命。",
+            images: ["⚔️", "🕯️"], likes: "镇魂女孩1号, 剧荒患者, 室友",
+            comments: [{name:"镇魂女孩1号",text:"巍澜是真的！"},{name:"室友",text:"被安利到了"}]
+        },
+        {
+            avatar: "👩", name: "小芳", time: "6小时前",
+            content: "寝室六个人，签了六个不同的城市。北京、上海、深圳、成都、西安、新疆。以后见面的机会越来越少了，珍重，我的姐妹们。💕",
+            images: ["👭"], likes: "室友1, 室友2, 室友3, 室友4, 室友5",
+            comments: [{name:"室友1",text:"永远的一家人"},{name:"室友2",text:"每年至少聚一次！"}]
+        },
+        {
+            avatar: "🌧️", name: "西安天气君", time: "昨天",
+            content: "西安这天气，上午高温36度，下午阵雨说来就来。大家出门记得带伞，在淋雨的边缘试探。",
+            images: ["☔"], likes: "气象站, 路人甲, 学弟",
+            comments: [{name:"学弟",text:"已经被淋了🙂"}]
+        },
+        {
+            avatar: "👦", name: "考研党小李", time: "昨天",
+            content: "终于上岸了！西北大学的录取通知书到了，9月西安见！感谢石油大学四年培养，换个学校继续当学生。",
+            images: ["✉️"], likes: "研友, 老师, 家人",
+            comments: [{name:"研友",text:"恭喜，我也要加油了"}]
+        },
+        {
+            avatar: "💃", name: "抖音达人", time: "昨天",
+            content: "我们一起学猫叫，一起喵喵喵喵喵~ 海草海草海草，随波飘摇。被这些歌洗脑了，skr~",
+            images: ["🐱", "🌊"], likes: "抖音小王子, 舞蹈社, 闺蜜",
+            comments: []
+        },
+        {
+            avatar: "🍺", name: "老班长", time: "2天前",
+            content: "最后一顿散伙饭，从回民街吃到小寨，从烧烤摊吃到KTV。不说再见，只说后会有期。西安石油大学2014级，毕业快乐！🍻",
+            images: ["🍖", "🍻", "🎤"], likes: "全班同学, 辅导员, 班主任",
+            comments: [{name:"辅导员",text:"你们是我带过最好的一届"}]
+        },
+        {
+            avatar: "🧳", name: "阿明", time: "2天前",
+            content: "行李寄走了，宿舍空了，钥匙交了。回头看了一眼住了四年的房间，眼泪差点掉下来。西安，再见。石油大学，再见。",
+            images: ["🧳"], likes: "室友, 同学, 老乡",
+            comments: [{name:"室友",text:"兄弟，保重"}]
+        },
+        {
+            avatar: "🎤", name: "校园歌手", time: "3天前",
+            content: "毕业晚会上唱了《光阴的故事》，唱到'遥远的路程昨日的梦'时台下哭成一片。这是我们的青春，这是我们的2018。",
+            images: ["🎸", "🎓"], likes: "合唱团, 学长, 学妹",
+            comments: [{name:"学妹",text:"学姐唱得太好了"}]
+        }
+    ];
+
+    // ================= 状态变量 =================
+    let currentFocus = 0;
+    let currentMusic = 0;
+    let isPlaying = false;
+    let selectedDate = "6-14";
+    let musicTimer = null;
+
+    // 基于种子的伪随机
+    function seededRandom(seed) {
+        let x = Math.sin(seed) * 10000;
+        return x - Math.floor(x);
+    }
+    function shuffleArrayWithSeed(array, seed) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(seededRandom(seed + i) * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function doLogin() {
+        const user = document.getElementById('login-user').value.trim();
+        const pass = document.getElementById('login-pass').value.trim();
+        if (user === 'xi' && pass === '1234') {
+            document.getElementById('login-overlay').classList.add('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+        } else {
+            const err = document.getElementById('login-error');
+            err.classList.remove('hidden');
+        }
+    }
+
+    // 真实音频播放器（网易云外链）
+    const audioPlayer = new Audio();
+    audioPlayer.crossOrigin = "anonymous";
+    audioPlayer.addEventListener('ended', () => musicNext());
+    audioPlayer.addEventListener('timeupdate', () => {
+        if (audioPlayer.duration) {
+            const pct = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+            const bar = document.getElementById('progress-bar');
+            if (bar) bar.style.width = pct + '%';
+            
+            const curEl = document.getElementById('current-time');
+            const durEl = document.getElementById('duration');
+            if (curEl) curEl.textContent = formatTime(audioPlayer.currentTime);
+            if (durEl) durEl.textContent = formatTime(audioPlayer.duration);
+        }
+    });
+    audioPlayer.addEventListener('play', () => { isPlaying = true; updatePlayBtn(); });
+    audioPlayer.addEventListener('pause', () => { isPlaying = false; updatePlayBtn(); });
+    audioPlayer.addEventListener('error', () => {
+        // 播放失败提示
+        const title = document.getElementById('playingTitle');
+        if (title) title.textContent = "加载失败，换一首试试";
+        setTimeout(() => musicNext(), 1500);
+    });
+
+    function formatTime(sec) {
+        if (!sec || isNaN(sec)) return "00:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function updatePlayBtn() {
+        const btn = document.getElementById('play-pause-btn');
+        if (btn) btn.textContent = isPlaying ? '⏸' : '▶';
+        const bars = document.querySelectorAll('.wave-bar');
+        bars.forEach(b => b.style.animationPlayState = isPlaying ? 'running' : 'paused');
+    }
+
+    // ================= 初始化 =================
+    function init() {
+        renderDateSelector();
+        renderFocus();
+        renderTimeline();
+        renderWeibo();
+        renderDouyin();
+        renderMusic();
+        renderMovies();
+        renderTV();
+        renderVariety();
+        renderWorldCup();
+        renderXianNews();
+        renderMoments();
+        updateClock();
+        setInterval(updateClock, 60000);
+        setInterval(autoProgress, 1000);
+        
+        // 默认激活热搜tab
+        switchTab('hot');
+    }
+
+    // ================= 日期选择器 =================
+    function renderDateSelector() {
+        const container = document.getElementById('date-selector');
+        let html = '';
+        for (let i = 1; i <= 30; i++) {
+            const dateStr = `6-${i}`;
+            const active = dateStr === selectedDate ? 'active' : '';
+            const hasEvent = timelineData[dateStr] ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-200';
+            html += `
+                <button onclick="selectDate('${dateStr}')" 
+                    class="date-pill flex-shrink-0 px-3 py-1.5 rounded-full border text-xs font-medium ${active} ${dateStr === selectedDate ? '' : hasEvent} whitespace-nowrap">
+                    6月${i}日
+                </button>
+            `;
+        }
+        container.innerHTML = html;
+        // 滚动到选中位置
+        const activeBtn = container.querySelector('.active');
+        if (activeBtn) {
+            activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+    }
+
+    function selectDate(dateStr) {
+        selectedDate = dateStr;
+        renderDateSelector();
+        renderTimeline();
+        renderWeibo(); // 日期变化时刷新微博热搜
+        // 更新顶部冻结日期
+        const day = parseInt(dateStr.split('-')[1]);
+        const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        const weekDay = weekDays[(day - 1 + 5) % 7];
+        document.getElementById('frozenTime').textContent = `2018年6月${day}日 ${weekDay}`;
+        // 更新焦点到对应日期附近
+        const focusIndex = Math.min(Math.floor((day - 1) / 4), focusEvents.length - 1);
+        currentFocus = focusIndex;
+        renderFocus();
+    }
+
+    // ================= 焦点轮播 =================
+    function renderFocus() {
+        const item = focusEvents[currentFocus];
+        const card = document.querySelector('#page-hot .bg-gradient-to-br');
+        card.className = `bg-gradient-to-br ${item.color} mx-3 mt-3 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden`;
+        document.getElementById('focus-date').textContent = item.date;
+        document.getElementById('focus-title').textContent = item.title;
+        document.getElementById('focus-desc').textContent = item.desc;
+        
+        let dotsHtml = '';
+        for (let i = 0; i < focusEvents.length; i++) {
+            dotsHtml += `<div class="story-dot ${i === currentFocus ? 'active' : ''}"></div>`;
+        }
+        document.getElementById('focus-dots').innerHTML = dotsHtml;
+    }
+
+    function nextFocus() {
+        currentFocus = (currentFocus + 1) % focusEvents.length;
+        renderFocus();
+    }
+
+    function prevFocus() {
+        currentFocus = (currentFocus - 1 + focusEvents.length) % focusEvents.length;
+        renderFocus();
+    }
+
+    // ================= 时间线 =================
+    function renderTimeline() {
+        const list = document.getElementById('timeline-list');
+        // 获取选中日期前后几天的事件
+        const day = parseInt(selectedDate.split('-')[1]);
+        let eventsToShow = [];
+        
+        // 优先显示选中日期的事件，以及前后2天
+        for (let d = Math.max(1, day - 2); d <= Math.min(30, day + 3); d++) {
+            const key = `6-${d}`;
+            if (timelineData[key]) {
+                timelineData[key].forEach(ev => {
+                    eventsToShow.push({ ...ev, date: `6月${d}日` });
+                });
+            }
+        }
+        
+        // 如果太少，补充一些
+        if (eventsToShow.length < 6) {
+            for (let d = 1; d <= 30 && eventsToShow.length < 8; d++) {
+                const key = `6-${d}`;
+                if (timelineData[key]) {
+                    timelineData[key].forEach(ev => {
+                        if (!eventsToShow.find(e => e.title === ev.title)) {
+                            eventsToShow.push({ ...ev, date: `6月${d}日` });
+                        }
+                    });
+                }
+            }
+        }
+        
+        // 限制显示6条
+        eventsToShow = eventsToShow.slice(0, 6);
+        
+        list.innerHTML = eventsToShow.map(ev => `
+            <div class="relative event-card cursor-pointer" onclick="showDetail('${ev.title}', '${ev.desc}', '${ev.date}')">
+                <div class="absolute -left-8 top-0 w-8 h-8 rounded-full bg-white border-2 border-orange-400 flex items-center justify-center text-sm shadow-sm">
+                    ${ev.icon}
+                </div>
+                <div class="bg-gray-50 rounded-lg p-3">
+                    <div class="flex justify-between items-start">
+                        <div class="text-sm font-bold text-gray-800">${ev.title}</div>
+                        <span class="text-[10px] text-gray-400 whitespace-nowrap ml-2">${ev.date}</span>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1 line-clamp-2">${ev.desc}</div>
+                    <div class="mt-2">
+                        <span class="px-1.5 py-0.5 bg-orange-100 text-orange-600 text-[10px] rounded">${ev.tag}</span>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function shuffleTimeline() {
+        // 随机选一个日期
+        const days = Object.keys(timelineData);
+        selectDate(days[Math.floor(Math.random() * days.length)]);
+    }
+
+    // ================= 微博热搜 =================
+    function renderWeibo() {
+        const container = document.getElementById('weibo-list');
+        // 根据日期生成固定种子，使每天榜单不同但同一天固定
+        const seed = parseInt(selectedDate.replace('-', '')) * 12345;
+        const shuffled = shuffleArrayWithSeed(weiboPool, seed).slice(0, 15);
+        container.innerHTML = shuffled.map((item, idx) => {
+            const rank = idx + 1;
+            let rankClass = rank <= 3 ? `weibo-rank-${rank}` : 'weibo-rank';
+            let tagHtml = item.tag ? `<span class="ml-1.5 px-1 py-0.5 bg-orange-100 text-orange-500 text-[10px] rounded">${item.tag}</span>` : '';
+            let hotHtml = item.hot ? `<span class="ml-1.5 text-xs ${item.hot === '爆' ? 'text-red-500 font-bold' : 'text-orange-500'}">${item.hot}</span>` : '';
+            return `
+                <div class="px-4 py-3 flex items-center gap-3 hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer" onclick="showDetail('${item.title}', '2018年6月微博热搜话题', '微博热搜榜')">
+                    <div class="w-5 h-5 rounded-sm ${rankClass} flex items-center justify-center text-xs font-bold flex-shrink-0">${rank}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm text-gray-800 flex items-center flex-wrap">
+                            <span class="truncate">${item.title}</span>
+                            ${tagHtml}
+                            ${hotHtml}
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-400 flex-shrink-0">${(600 - rank * 30)}万</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function shuffleWeibo() {
+        renderWeibo();
+    }
+
+    // ================= 抖音标签 =================
+    function renderDouyin() {
+        const container = document.getElementById('douyin-tags');
+        const shuffled = [...douyinTags].sort(() => 0.5 - Math.random()).slice(0, 12);
+        container.innerHTML = shuffled.map(tag => `
+            <span class="px-3 py-1.5 bg-gray-100 rounded-full text-xs text-gray-700 hover:bg-orange-100 hover:text-orange-600 transition-colors cursor-pointer">${tag}</span>
+        `).join('');
+    }
+
+    function shuffleDouyin() {
+        renderDouyin();
+    }
+
+    // ================= 音乐 =================
+    function renderMusic() {
+        const container = document.getElementById('music-list');
+        const keyword = document.getElementById('musicSearch').value.trim().toLowerCase();
+        const list = musicPool.filter(m => 
+            m.title.toLowerCase().includes(keyword) || 
+            m.artist.toLowerCase().includes(keyword)
+        );
+        if (list.length === 0) {
+            container.innerHTML = '<div class="text-center text-white/40 text-sm py-6">未找到相关歌曲</div>';
+            return;
+        }
+        container.innerHTML = list.map((item, index) => {
+            const isCurrent = item.title === musicPool[currentMusic].title;
+            return `
+                <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer group ${isCurrent ? 'bg-white/10' : ''}" onclick="playMusic('${item.title}', '${item.artist}')">
+                    <div class="w-6 text-center text-sm font-bold ${index < 3 ? 'text-pink-400' : 'text-white/40'}">${index + 1}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-white text-sm font-medium ${isCurrent ? 'text-pink-300' : ''} truncate">${item.title}</div>
+                        <div class="text-white/50 text-xs truncate">${item.artist}</div>
+                    </div>
+                    <div class="text-xs text-white/40 px-2 py-1 bg-white/10 rounded-full flex-shrink-0">${item.tag}</div>
+                    <div class="play-btn opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                        <svg class="w-3 h-3 text-gray-800 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function playMusic(title, artist) {
+        const idx = musicPool.findIndex(m => m.title === title);
+        if (idx >= 0) currentMusic = idx;
+        const song = musicPool[currentMusic];
+        document.getElementById('playingTitle').textContent = title;
+        document.getElementById('playingArtist').textContent = artist;
+        document.getElementById('progress-bar').style.width = '0%';
+        
+        // 加载并播放真实音频：优先使用本地/服务器资源，否则回退网易云外链
+        if (song.src) {
+            audioPlayer.src = song.src;
+        } else if (song.neteaseId) {
+            audioPlayer.src = `https://music.163.com/song/media/outer/url?id=${song.neteaseId}.mp3`;
+        }
+        if (audioPlayer.src) {
+            audioPlayer.play().catch(() => {
+                // 自动播放被阻止，等待用户交互
+                isPlaying = false;
+                updatePlayBtn();
+            });
+        }
+        renderMusic();
+    }
+
+    function musicPrev() {
+        currentMusic = (currentMusic - 1 + musicPool.length) % musicPool.length;
+        const m = musicPool[currentMusic];
+        playMusic(m.title, m.artist);
+    }
+
+    function musicNext() {
+        currentMusic = (currentMusic + 1) % musicPool.length;
+        const m = musicPool[currentMusic];
+        playMusic(m.title, m.artist);
+    }
+
+    function musicToggle() {
+        if (audioPlayer.paused) {
+            // 如果没有src，先设置当前歌曲
+            if (!audioPlayer.src && musicPool[currentMusic]) {
+                const song = musicPool[currentMusic];
+                if (song.src) {
+                    audioPlayer.src = song.src;
+                } else if (song.neteaseId) {
+                    audioPlayer.src = `https://music.163.com/song/media/outer/url?id=${song.neteaseId}.mp3`;
+                }
+            }
+            audioPlayer.play().catch(() => {});
+        } else {
+            audioPlayer.pause();
+        }
+    }
+
+    function shuffleMusic() {
+        renderMusic();
+    }
+
+    function autoProgress() {
+        // 真实音频进度由 timeupdate 事件驱动，这里只负责歌曲结束后的自动切歌
+        // 以及保持进度条平滑（已由CSS transition和timeupdate处理）
+    }
+
+    function seekProgress(e) {
+        const track = document.getElementById('progress-track');
+        const rect = track.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        if (audioPlayer.duration && !isNaN(audioPlayer.duration)) {
+            audioPlayer.currentTime = pct * audioPlayer.duration;
+        }
+    }
+
+    // ================= 影视 =================
+    function renderMovies() {
+        const container = document.getElementById('movie-grid');
+        const shuffled = [...moviePool].sort(() => 0.5 - Math.random()).slice(0, 4);
+        container.innerHTML = shuffled.map(m => `
+            <div class="bg-gray-50 rounded-lg p-3 cursor-pointer hover:shadow-md transition-shadow" onclick="showDetail('${m.title}', '${m.desc}', '影院热映')">
+                <div class="h-24 bg-gradient-to-br ${m.color} rounded-md mb-2 flex items-center justify-center text-3xl">${m.emoji}</div>
+                <div class="text-sm font-bold text-gray-800 truncate">${m.title}</div>
+                <div class="text-xs text-gray-500">${m.desc}</div>
+            </div>
+        `).join('');
+    }
+
+    function shuffleMovies() {
+        renderMovies();
+    }
+
+    function renderTV() {
+        const container = document.getElementById('tv-list');
+        const shuffled = [...tvPool].sort(() => 0.5 - Math.random());
+        container.innerHTML = shuffled.map(tv => `
+            <div class="flex gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors" onclick="showDetail('${tv.title}', '${tv.actor} · ${tv.platform}', '热播剧集')">
+                <div class="w-16 h-20 bg-gradient-to-br ${tv.color} rounded-md flex-shrink-0 flex items-center justify-center text-xl">${tv.emoji}</div>
+                <div class="flex-1">
+                    <div class="text-sm font-bold text-gray-800">${tv.title}</div>
+                    <div class="text-xs text-gray-500 mt-0.5">${tv.actor}</div>
+                    <div class="text-xs text-gray-400 mt-0.5">${tv.platform}</div>
+                    <div class="text-xs text-orange-500 mt-1">${tv.badge}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderVariety() {
+        const container = document.getElementById('variety-list');
+        container.innerHTML = varietyPool.map(v => `
+            <div class="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0 cursor-pointer hover:bg-gray-50 px-2 rounded transition-colors" onclick="showDetail('${v.title}', '嘉宾：${v.actor}', '热门综艺')">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold ${v.rank <= 3 ? 'text-orange-500' : 'text-gray-400'} w-4">${v.rank}</span>
+                    <span class="text-sm text-gray-800">${v.title}</span>
+                </div>
+                <span class="text-xs text-gray-400 truncate max-w-[120px]">${v.actor}</span>
+            </div>
+        `).join('');
+    }
+
+    function renderWorldCup() {
+        const container = document.getElementById('worldcup-list');
+        const shuffled = [...worldcupMatches].sort(() => 0.5 - Math.random()).slice(0, 4);
+        container.innerHTML = shuffled.map(m => `
+            <div class="flex items-center justify-between bg-white/10 rounded-lg p-3">
+                <div class="text-center flex-1">
+                    <div class="text-lg">${m.team1}</div>
+                </div>
+                <div class="text-center px-3">
+                    <div class="text-xl font-bold">${m.score}</div>
+                    <div class="text-[10px] opacity-70">${m.time}</div>
+                    <div class="text-[10px] opacity-70">${m.stage}</div>
+                </div>
+                <div class="text-center flex-1">
+                    <div class="text-lg">${m.team2}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ================= 西安新闻 =================
+    function renderXianNews() {
+        const container = document.getElementById('xian-news');
+        const shuffled = [...xianNewsPool].sort(() => 0.5 - Math.random()).slice(0, 5);
+        container.innerHTML = shuffled.map((n, i) => `
+            <div class="${i < shuffled.length - 1 ? 'pb-2 border-b border-gray-100' : ''} cursor-pointer hover:text-blue-600 transition-colors" onclick="showDetail('${n.title}', '${n.desc}', '西安身边事')">
+                <div class="text-gray-800">${n.title}</div>
+                <div class="text-xs text-gray-400 mt-1">${n.desc}</div>
+            </div>
+        `).join('');
+    }
+
+    // ================= 朋友圈 =================
+    function renderMoments() {
+        const container = document.getElementById('moments-list');
+        const shuffled = [...momentsPool].sort(() => 0.5 - Math.random()).slice(0, 8);
+        container.innerHTML = shuffled.map((item, index) => {
+            let imagesHtml = '';
+            if (item.images.length === 1) {
+                imagesHtml = `<div class="mt-2 w-28 h-28 bg-gray-200 rounded flex items-center justify-center text-4xl">${item.images[0]}</div>`;
+            } else if (item.images.length > 1) {
+                imagesHtml = `<div class="mt-2 grid grid-cols-3 gap-2">
+                    ${item.images.map(img => `<div class="w-20 h-20 bg-gray-200 rounded flex items-center justify-center text-3xl">${img}</div>`).join('')}
+                </div>`;
+            }
+            let commentsHtml = item.comments.length ? `
+                <div class="mt-2 bg-gray-100 rounded p-2 text-xs space-y-1">
+                    ${item.comments.map(c => `<div><span class="text-blue-800 font-medium">${c.name}</span>: <span class="text-gray-700">${c.text}</span></div>`).join('')}
+                </div>
+            ` : '';
+            return `
+                <div class="moments-item pb-4">
+                    <div class="flex gap-3">
+                        <div class="w-10 h-10 rounded bg-gray-200 flex items-center justify-center text-xl flex-shrink-0">${item.avatar}</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-bold text-blue-900">${item.name}</div>
+                            <div class="text-sm text-gray-800 mt-1 leading-relaxed">${item.content}</div>
+                            ${imagesHtml}
+                            <div class="flex justify-between items-center mt-2">
+                                <div class="text-xs text-gray-400">${item.time}</div>
+                                <div class="flex items-center gap-3">
+                                    <button onclick="likeMoment(this, '${item.name}')" class="text-gray-400 hover:text-red-500 transition-colors text-xs flex items-center gap-1">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                                        赞
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500 likes-text">
+                                <span class="text-blue-800 font-medium">${item.likes}</span> 赞了这条
+                            </div>
+                            ${commentsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function likeMoment(btn, name) {
+        const item = btn.closest('.moments-item');
+        const likesText = item.querySelector('.likes-text');
+        const current = likesText.textContent;
+        if (!current.includes("你")) {
+            likesText.innerHTML = `<span class="text-blue-800 font-medium">你, ${current.replace(' 赞了这条', '').replace('赞了这条', '').trim()}</span> 赞了这条`;
+            btn.classList.add('text-red-500');
+        }
+    }
+
+    function shuffleMoments() {
+        renderMoments();
+    }
+
+    // ================= 弹窗 =================
+    function showDetail(title, desc, subtitle) {
+        const modal = document.getElementById('detail-modal');
+        const content = document.getElementById('modal-content');
+        const body = document.getElementById('modal-body');
+        body.innerHTML = `
+            <div class="text-xs text-gray-400 mb-1">${subtitle}</div>
+            <div class="text-lg font-bold text-gray-800 mb-3">${title}</div>
+            <div class="text-sm text-gray-600 leading-relaxed">${desc}</div>
+            <div class="mt-4 p-3 bg-gray-50 rounded-lg text-xs text-gray-500">
+                💡 这是2018年6月的真实历史记录，已被时间胶囊永久封存。
+            </div>
+        `;
+        modal.classList.remove('hidden');
+        setTimeout(() => content.classList.remove('translate-y-full'), 10);
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('detail-modal');
+        const content = document.getElementById('modal-content');
+        content.classList.add('translate-y-full');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+    }
+
+    // ================= Tab切换 =================
+    function switchTab(tabName) {
+        document.querySelectorAll('.visible-page').forEach(el => {
+            el.classList.remove('visible-page');
+            el.classList.add('hidden-page');
+        });
+        document.getElementById('page-' + tabName).classList.remove('hidden-page');
+        document.getElementById('page-' + tabName).classList.add('visible-page');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            const text = btn.querySelector('.tab-text');
+            if (btn.dataset.tab === tabName) {
+                text.classList.add('text-orange-500', 'font-medium');
+                text.classList.remove('text-gray-500');
+            } else {
+                text.classList.remove('text-orange-500', 'font-medium');
+                text.classList.add('text-gray-500');
+            }
+        });
+    }
+
+    // ================= 时钟 =================
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('frozenClock').textContent = `${hours}:${minutes}`;
+    }
+
+    // 绑定回车登录
+    document.getElementById('login-pass').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') doLogin();
+    });
+    document.getElementById('login-user').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') doLogin();
+    });
+
+    init();
+    </script>
+</body>
+</html>
